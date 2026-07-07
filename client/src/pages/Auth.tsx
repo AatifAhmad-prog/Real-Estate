@@ -38,18 +38,44 @@ export default function Auth() {
   }
 
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID || !window.google || !googleBtnRef.current) return
+    if (!GOOGLE_CLIENT_ID || !googleBtnRef.current) return
 
-    window.google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: handleGoogleResponse,
-    })
-    window.google.accounts.id.renderButton(googleBtnRef.current, {
-      theme: 'filled_black',
-      size: 'large',
-      width: 320,
-      text: mode === 'signup' ? 'signup_with' : 'signin_with',
-    })
+    let cancelled = false
+
+    const initializeGoogleButton = () => {
+      if (cancelled || !googleBtnRef.current || !window.google?.accounts?.id) return
+
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleResponse,
+      })
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'filled_black',
+        size: 'large',
+        width: 320,
+        text: mode === 'signup' ? 'signup_with' : 'signin_with',
+      })
+    }
+
+    if (window.google?.accounts?.id) {
+      initializeGoogleButton()
+    } else {
+      const existingScript = document.querySelector('script[src*="gsi/client"]')
+      if (existingScript) {
+        existingScript.addEventListener('load', initializeGoogleButton, { once: true })
+      } else {
+        const script = document.createElement('script')
+        script.src = 'https://accounts.google.com/gsi/client'
+        script.async = true
+        script.defer = true
+        script.onload = initializeGoogleButton
+        document.head.appendChild(script)
+      }
+    }
+
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
 

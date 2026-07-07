@@ -10,7 +10,8 @@ import recommendRoutes from './routes/recommend.js'
 
 const app = express()
 
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }))
+const corsOrigins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((value) => value.trim())
+app.use(cors({ origin: corsOrigins, credentials: true }))
 app.use(express.json())
 
 // Serve uploaded property images statically at /uploads/<filename>
